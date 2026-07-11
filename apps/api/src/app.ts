@@ -3,7 +3,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
-import { acceptMemorySchema, aiResponseSchema, chatRequestSchema, consentUpdateSchema, journalEntryInputSchema, moodEntrySchema } from '@app/shared';
+import { acceptMemorySchema, aiResponseSchema, chatRequestSchema, consentUpdateSchema, exerciseLibrary, exerciseSessionInputSchema, goalInputSchema, journalEntryInputSchema, moodEntrySchema, routineCompletionInputSchema, routineInputSchema, subscriptionWebhookSchema } from '@app/shared';
 import { z } from 'zod';
 import { bundledUsResourceRegistry, deterministicRiskCheck, highestRisk } from '@app/safety';
 import { MockAiProvider, MockSafetyClassifier } from './adapters/mock-ai.js';
@@ -17,7 +17,7 @@ export function buildApp(deps: AppDependencies = {}) {
   app.register(sensible); app.register(helmet); app.register(cors, { origin: false }); app.register(rateLimit, { max: 60, timeWindow: '1 minute' });
   app.decorateRequest('actor', null);
   app.addHook('preHandler', async (request, reply) => {
-    if (request.url === '/health' || request.url.startsWith('/v1/resources')) return;
+    if (request.url === '/health' || request.url.startsWith('/v1/resources') || request.url === '/v1/webhooks/revenuecat') return;
     const authorization = request.headers.authorization;
     if (!authorization?.startsWith('Bearer ')) return reply.unauthorized('Authentication required');
     const token = authorization.slice(7);
@@ -27,6 +27,8 @@ export function buildApp(deps: AppDependencies = {}) {
   });
   app.get('/health', async () => ({ status: 'ok', version: '0.1.0' }));
   app.get('/v1/resources/crisis/US', async () => bundledUsResourceRegistry);
+  app.get('/v1/subscription',async(request)=>store.getEntitlement(request.actor!.userId));
+  app.post('/v1/webhooks/revenuecat',{config:{rateLimit:{max:120,timeWindow:'1 minute'}}},async(request,reply)=>{const expected=process.env.REVENUECAT_WEBHOOK_SECRET;if(!expected||request.headers.authorization!==`Bearer ${expected}`)return reply.unauthorized();const input=subscriptionWebhookSchema.parse(request.body);await store.applyEntitlement(input.appUserId,{entitlementId:input.entitlementId,status:input.status,expiresAt:input.expiresAt});return reply.code(204).send();});
   app.post('/v1/moods', async (request, reply) => { const input = moodEntrySchema.parse(request.body); await store.saveMood(request.actor!.userId, input); return reply.code(201).send({ accepted: true }); });
   app.get('/v1/progress', async (request) => { const { days } = z.object({ days: z.coerce.number().int().min(7).max(365).default(30) }).parse(request.query); return store.getProgress(request.actor!.userId, days); });
   app.post('/v1/journals', async (request, reply) => reply.code(201).send(await store.saveJournal(request.actor!.userId, journalEntryInputSchema.parse(request.body))));
@@ -37,6 +39,14 @@ export function buildApp(deps: AppDependencies = {}) {
   app.post('/v1/memories',async(request,reply)=>{if(!await store.hasConsent(request.actor!.userId,'memory'))return reply.forbidden('Memory is not enabled');return reply.code(201).send(await store.saveMemory(request.actor!.userId,acceptMemorySchema.parse(request.body)));});
   app.delete('/v1/memories/:id',async(request,reply)=>{const{id}=z.object({id:z.string().uuid()}).parse(request.params);if(!await store.deleteMemory(request.actor!.userId,id))throw app.httpErrors.notFound();return reply.code(204).send();});
   app.delete('/v1/memories',async(request,reply)=>{await store.forgetEverything(request.actor!.userId);return reply.code(204).send();});
+  app.get('/v1/exercises',async()=>({items:exerciseLibrary.filter((item)=>item.reviewerStatus==='APPROVED'||process.env.NODE_ENV!=='production')}));
+  app.post('/v1/exercise-sessions',async(request,reply)=>{await store.saveExerciseSession(request.actor!.userId,exerciseSessionInputSchema.parse(request.body));return reply.code(202).send({accepted:true});});
+  app.get('/v1/goals',async(request)=>({items:await store.listGoals(request.actor!.userId)}));
+  app.post('/v1/goals',async(request,reply)=>reply.code(201).send(await store.createGoal(request.actor!.userId,goalInputSchema.parse(request.body))));
+  app.patch('/v1/goals/:id/status',async(request,reply)=>{const{id}=z.object({id:z.string().uuid()}).parse(request.params);const{status}=z.object({status:z.enum(['active','completed','paused'])}).parse(request.body);if(!await store.updateGoalStatus(request.actor!.userId,id,status))throw app.httpErrors.notFound();return reply.code(204).send();});
+  app.get('/v1/routines',async(request)=>({items:await store.listRoutines(request.actor!.userId)}));
+  app.post('/v1/routines',async(request,reply)=>reply.code(201).send(await store.createRoutine(request.actor!.userId,routineInputSchema.parse(request.body))));
+  app.post('/v1/routines/:id/completions',async(request,reply)=>{const{id}=z.object({id:z.string().uuid()}).parse(request.params);await store.completeRoutine(request.actor!.userId,id,routineCompletionInputSchema.parse(request.body));return reply.code(201).send({accepted:true});});
   app.get('/v1/conversations/:id/messages', async (request) => { const { id } = request.params as { id: string }; const owned = await store.getOwnedConversation(request.actor!.userId, id); if (!owned) throw app.httpErrors.notFound(); return { items: await store.listMessages(request.actor!.userId, id) }; });
   const runChat = async (body: unknown, userId: string) => {
     const input = chatRequestSchema.parse(body);

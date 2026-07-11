@@ -30,6 +30,8 @@ export interface Store {
   listRoutines(userId:string):Promise<Routine[]>;
   completeRoutine(userId:string,id:string,input:RoutineCompletionInput):Promise<void>;
   saveExerciseSession(userId:string,input:ExerciseSessionInput):Promise<void>;
+  getEntitlement(userId:string):Promise<{tier:'FREE'|'PREMIUM';expiresAt:string|null}>;
+  applyEntitlement(userId:string,input:{entitlementId:string;status:'ACTIVE'|'EXPIRED'|'REVOKED';expiresAt:string|null}):Promise<void>;
   close?(): Promise<void>;
 }
 export interface SafetyClassifier { classify(text: string): Promise<{ level: RiskLevel; flags: string[] }> }

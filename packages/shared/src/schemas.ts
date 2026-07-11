@@ -60,6 +60,7 @@ export const routineInputSchema = z.object({title:z.string().trim().min(1).max(1
 export const routineSchema = routineInputSchema.extend({id:idSchema,active:z.boolean(),createdAt:z.string().datetime(),completionCount:z.number().int().nonnegative()});
 export const routineCompletionInputSchema = z.object({clientId:idSchema,completedAt:z.string().datetime()});
 export const exerciseSessionInputSchema = z.object({exerciseSlug:z.string().min(1).max(100),clientId:idSchema,startedAt:z.string().datetime(),completedAt:z.string().datetime().optional()});
+export const subscriptionWebhookSchema=z.object({appUserId:idSchema,entitlementId:z.string().min(1).max(120),status:z.enum(['ACTIVE','EXPIRED','REVOKED']),expiresAt:z.string().datetime().nullable()});
 
 export type AiResponse = z.infer<typeof aiResponseSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

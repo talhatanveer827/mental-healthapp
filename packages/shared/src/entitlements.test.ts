@@ -1,0 +1,2 @@
+import{describe,expect,it}from'vitest';import{canShowUpgrade,canUseFeature}from'./entitlements.js';
+describe('wellness monetization policy',()=>{it('never gates safety or privacy',()=>{for(const feature of ['crisis_resources','data_export','account_deletion','privacy_controls','basic_grounding']as const)expect(canUseFeature('FREE',feature)).toBe(true);});it('suppresses upsells during distress',()=>{expect(canShowUpgrade('GENERAL_DISTRESS')).toBe(false);expect(canShowUpgrade('ELEVATED')).toBe(false);expect(canShowUpgrade('IMMINENT')).toBe(false);});});
