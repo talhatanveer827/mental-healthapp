@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "APP_NAME", "slug": "app-name", "scheme": "appname", "version": "0.1.0", "orientation": "portrait", "userInterfaceStyle": "automatic", "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.visionxixlabs.appname", "infoPlist": { "ITSAppUsesNonExemptEncryption": false } },
+    "android": { "package": "com.visionxixlabs.appname", "adaptiveIcon": { "backgroundColor": "#FAF8F4" }, "permissions": ["USE_BIOMETRIC"] },
+    "plugins": ["expo-router", ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": "Allow APP_NAME to unlock private reflections." }], "expo-local-authentication", "expo-sqlite"],
+    "experiments": { "typedRoutes": true },
+    "extra": { "router": { "origin": false }, "eas": { "projectId": "REPLACE_WITH_EAS_PROJECT_ID" } }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "vision-xix-mental-wellness",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev --parallel",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "format:check": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}

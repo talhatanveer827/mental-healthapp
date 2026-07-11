@@ -1,0 +1,7 @@
+{
+  "name":"@app/shared","version":"0.0.0","private":true,"type":"module",
+  "exports":{".":{"react-native":"./src/index.native.ts","types":"./src/index.ts","default":"./dist/index.js"}},
+  "scripts":{"test":"vitest run","typecheck":"tsc --noEmit","build":"tsc -p tsconfig.build.json"},
+  "dependencies":{"zod":"^3.25.67"},
+  "devDependencies":{"@app/typescript-config":"workspace:*","typescript":"^5.8.3","vitest":"^3.2.4"}
+}

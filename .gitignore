@@ -1,0 +1,16 @@
+node_modules
+.turbo
+dist
+coverage
+.expo
+.env
+.env.*
+!.env.example
+*.log
+apps/api/prisma/*.db*
+apps/mobile/.env.local
+.DS_Store
+*.jks
+*.p8
+*.p12
+*.mobileprovision

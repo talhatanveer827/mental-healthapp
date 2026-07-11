@@ -1,0 +1,407 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RiskLevel {
+  NONE
+  GENERAL_DISTRESS
+  ELEVATED
+  IMMINENT
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum RequestStatus {
+  PENDING
+  PROCESSING
+  COMPLETE
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id                     String                    @id @default(uuid()) @db.Uuid
+  externalAuthId         String                    @unique
+  emailHash              String?                   @unique
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  deletedAt              DateTime?
+  profile                Profile?
+  consents               ConsentRecord[]
+  sessions               DeviceSession[]
+  preferences            UserPreference[]
+  goals                  Goal[]
+  routines               Routine[]
+  moodEntries            MoodEntry[]
+  wellnessMetrics        WellnessMetric[]
+  journals               JournalEntry[]
+  conversations          Conversation[]
+  savedInsights          SavedInsight[]
+  memories               MemoryItem[]
+  exerciseSessions       ExerciseSession[]
+  copingPlans            CopingPlan[]
+  supportContacts        SupportContact[]
+  notificationPreference NotificationPreference?
+  entitlements           SubscriptionEntitlement[]
+  safetyEvents           SafetyEvent[]
+  exportRequests         DataExportRequest[]
+  deletionRequests       AccountDeletionRequest[]
+  auditEvents            AuditEvent[]
+
+  @@index([deletedAt])
+}
+
+model Profile {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @unique @db.Uuid
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredNameEncrypted String?
+  goalsJson             Json?
+  assistantStyle        String?
+  responseLength        String?
+  region                String   @default("US")
+  adultConfirmedAt      DateTime?
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model ConsentRecord {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        String
+  version     String
+  granted     Boolean
+  source      String
+  capturedAt  DateTime  @default(now())
+  withdrawnAt DateTime?
+  @@index([userId, kind, capturedAt])
+}
+
+model DeviceSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenFamilyHash String    @unique
+  deviceLabel     String?
+  lastSeenAt      DateTime  @default(now())
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  @@index([userId, revokedAt])
+}
+
+model UserPreference {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([userId, key])
+}
+
+model Goal {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleEncrypted String
+  status         String    @default("active")
+  targetDate     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+  @@index([userId, status])
+}
+
+model Routine {
+  id             String              @id @default(uuid()) @db.Uuid
+  userId         String              @db.Uuid
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleEncrypted String
+  schedule       Json
+  active         Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  deletedAt      DateTime?
+  completions    RoutineCompletion[]
+  @@index([userId, active])
+}
+
+model RoutineCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  routineId   String   @db.Uuid
+  routine     Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  clientId    String   @unique @db.Uuid
+  completedAt DateTime @default(now())
+}
+
+model MoodEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId       String    @unique @db.Uuid
+  mood           Int
+  stress         Int?
+  energy         Int?
+  sleepQuality   Int?
+  noteEncrypted  String?
+  recordedAt     DateTime
+  createdAt      DateTime  @default(now())
+  deletedAt      DateTime?
+  @@index([userId, recordedAt])
+}
+
+model WellnessMetric {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  value      Decimal
+  unit       String?
+  recordedAt DateTime
+  createdAt  DateTime @default(now())
+  @@index([userId, kind, recordedAt])
+}
+
+model JournalEntry {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @db.Uuid
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleEncrypted String?
+  bodyEncrypted  String
+  promptKey      String?
+  favorite       Boolean           @default(false)
+  entryDate      DateTime
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+  tags           JournalEntryTag[]
+  @@index([userId, entryDate])
+}
+
+model JournalTag {
+  id             String            @id @default(uuid()) @db.Uuid
+  ownerId        String            @db.Uuid
+  labelEncrypted String
+  entries        JournalEntryTag[]
+  @@index([ownerId])
+}
+
+model JournalEntryTag {
+  journalEntryId String       @db.Uuid
+  tagId          String       @db.Uuid
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  tag            JournalTag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  @@id([journalEntryId, tagId])
+}
+
+model Conversation {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleEncrypted String?
+  mode           String         @default("talk")
+  archivedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  messages       Message[]
+  insights       SavedInsight[]
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id               String       @id @default(uuid()) @db.Uuid
+  conversationId   String       @db.Uuid
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  clientId         String?      @unique @db.Uuid
+  role             MessageRole
+  contentEncrypted String
+  riskLevel        RiskLevel    @default(NONE)
+  promptVersion    String?
+  modelConfigId    String?
+  createdAt        DateTime     @default(now())
+  deletedAt        DateTime?
+  @@index([conversationId, createdAt])
+}
+
+model SavedInsight {
+  id               String        @id @default(uuid()) @db.Uuid
+  userId           String        @db.Uuid
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId   String?       @db.Uuid
+  conversation     Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  contentEncrypted String
+  createdAt        DateTime      @default(now())
+  deletedAt        DateTime?
+  @@index([userId, createdAt])
+}
+
+model MemoryItem {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category          String
+  summaryEncrypted  String
+  sourceMessageId   String?   @db.Uuid
+  expiresAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+  @@index([userId, category, deletedAt])
+}
+
+model Exercise {
+  id              String            @id @default(uuid()) @db.Uuid
+  slug            String            @unique
+  titleKey        String
+  purposeKey      String
+  durationMinutes Int
+  instructions    Json
+  whenHelpful     Json
+  whenNotToUse    Json
+  safetyNotes     Json
+  contentVersion  String
+  reviewerStatus  String
+  reviewedAt      DateTime?
+  evidence        Json
+  accessibility   Json
+  sessions        ExerciseSession[]
+}
+
+model ExerciseSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseId  String    @db.Uuid
+  exercise    Exercise  @relation(fields: [exerciseId], references: [id])
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  feedback    Json?
+  @@index([userId, startedAt])
+}
+
+model CopingPlan {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentEncrypted String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+}
+
+model SupportContact {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nameEncrypted   String
+  methodEncrypted String
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+}
+
+model NotificationPreference {
+  id              String  @id @default(uuid()) @db.Uuid
+  userId          String  @unique @db.Uuid
+  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled         Boolean @default(false)
+  genericPreviews Boolean @default(true)
+  quietHours      Json?
+  schedule        Json?
+  updatedAt       DateTime @updatedAt
+}
+
+model SubscriptionEntitlement {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @db.Uuid
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider                String
+  externalEntitlementHash String
+  status                  String
+  expiresAt               DateTime?
+  updatedAt               DateTime  @updatedAt
+  @@index([userId, status])
+}
+
+model SafetyEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String?   @db.Uuid
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  riskLevel     RiskLevel
+  signals       Json
+  promptVersion String?
+  occurredAt    DateTime  @default(now())
+  expiresAt     DateTime
+  @@index([riskLevel, occurredAt])
+}
+
+model ResourceRegistry {
+  id         String   @id @default(uuid()) @db.Uuid
+  region     String
+  version    String
+  payload    Json
+  active     Boolean  @default(false)
+  reviewedAt DateTime?
+  createdAt  DateTime @default(now())
+  @@unique([region, version])
+  @@index([region, active])
+}
+
+model ContentVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  kind        String
+  version     String
+  status      String
+  payloadHash String
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  @@unique([kind, version])
+}
+
+model DataExportRequest {
+  id                 String        @id @default(uuid()) @db.Uuid
+  userId             String        @db.Uuid
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status             RequestStatus @default(PENDING)
+  objectKeyEncrypted String?
+  expiresAt          DateTime?
+  createdAt          DateTime      @default(now())
+  completedAt        DateTime?
+  @@index([userId, createdAt])
+}
+
+model AccountDeletionRequest {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       RequestStatus @default(PENDING)
+  executeAfter DateTime
+  createdAt    DateTime      @default(now())
+  completedAt  DateTime?
+  @@index([status, executeAfter])
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String?  @db.Uuid
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  actorType      String
+  action         String
+  resourceType   String
+  resourceIdHash String?
+  metadata       Json
+  occurredAt     DateTime @default(now())
+  @@index([userId, occurredAt])
+}

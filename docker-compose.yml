@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: mental_wellness }
+    ports: ["5432:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U app"], interval: 5s, timeout: 5s, retries: 10 }
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment: { NODE_ENV: development, PORT: 3000, DATABASE_URL: postgresql://app:app@postgres:5432/mental_wellness, AUTH_PROVIDER: mock, AI_PROVIDER: mock, STORE_PROVIDER: prisma, FIELD_ENCRYPTION_KEY_BASE64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= }
+    ports: ["3000:3000"]
+    depends_on: { postgres: { condition: service_healthy } }
+volumes: { postgres_data: {} }

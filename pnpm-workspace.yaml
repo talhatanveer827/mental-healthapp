@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - infrastructure
+
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - esbuild
+  - prisma

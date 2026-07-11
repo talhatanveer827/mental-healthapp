@@ -1,0 +1,7 @@
+{
+  "name":"@app/mobile","version":"0.0.0","private":true,"main":"expo-router/entry",
+  "scripts":{"dev":"expo start","android":"expo start --android","ios":"expo start --ios","web":"expo start --web","typecheck":"tsc --noEmit","test":"jest --runInBand --passWithNoTests","lint":"expo lint"},
+  "dependencies":{"@app/config":"workspace:*","@app/design-tokens":"workspace:*","@app/safety":"workspace:*","@app/shared":"workspace:*","@expo/vector-icons":"^14.1.0","@react-native-async-storage/async-storage":"^2.1.2","@tanstack/react-query":"^5.80.10","expo":"~53.0.12","expo-constants":"~17.1.6","expo-haptics":"~14.1.4","expo-linking":"~7.1.5","expo-local-authentication":"~16.0.5","expo-router":"~5.1.0","expo-secure-store":"~14.2.3","expo-sqlite":"~15.2.12","expo-status-bar":"~2.2.3","i18next":"^25.2.1","react":"19.0.0","react-hook-form":"^7.58.1","react-i18next":"^15.5.3","react-native":"0.79.4","react-native-gesture-handler":"~2.24.0","react-native-reanimated":"~3.17.4","react-native-safe-area-context":"5.4.0","react-native-screens":"~4.11.1","zustand":"^5.0.5","zod":"^3.25.67"},
+  "devDependencies":{"@app/typescript-config":"workspace:*","@testing-library/react-native":"^13.2.0","@types/react":"~19.0.10","babel-preset-expo":"~13.2.3","jest":"^29.7.0","jest-expo":"~53.0.7","typescript":"^5.8.3"},
+  "jest":{"preset":"jest-expo","testPathIgnorePatterns":["/node_modules/"]}
+}

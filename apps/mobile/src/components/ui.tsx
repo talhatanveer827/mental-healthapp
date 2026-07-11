@@ -1,0 +1,12 @@
+import type { PropsWithChildren } from 'react';
+import { Pressable, StyleSheet, Text, View, type PressableProps, type TextProps } from 'react-native';
+import { accessibility, radius, spacing, typography } from '@app/design-tokens';
+import { useTheme } from '../theme';
+
+export function Screen({ children }: PropsWithChildren) { const t = useTheme(); return <View style={[styles.screen, { backgroundColor: t.background }]}>{children}</View>; }
+export function Heading(props: TextProps) { const t = useTheme(); return <Text accessibilityRole="header" {...props} style={[styles.heading, { color: t.text }, props.style]} />; }
+export function Body(props: TextProps) { const t = useTheme(); return <Text {...props} style={[styles.body, { color: t.text }, props.style]} />; }
+export function Card({ children }: PropsWithChildren) { const t = useTheme(); return <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.border }]}>{children}</View>; }
+export function Button({ children, disabled, ...props }: PropsWithChildren<PressableProps>) { const t = useTheme(); return <Pressable accessibilityRole="button" disabled={disabled} {...props} style={({ pressed }) => [styles.button, { backgroundColor: t.primary, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }]}><Text style={[styles.buttonLabel, { color: t.background }]}>{children}</Text></Pressable>; }
+export function LinkButton({ children, ...props }: PropsWithChildren<PressableProps>) { const t = useTheme(); return <Pressable accessibilityRole="button" {...props} style={styles.linkButton}><Text style={[styles.linkLabel, { color: t.primary }]}>{children}</Text></Pressable>; }
+const styles = StyleSheet.create({ screen: { flex: 1, padding: spacing[5] }, heading: { fontSize: typography.size.title, lineHeight: typography.lineHeight.title, fontWeight: '700' }, body: { fontSize: typography.size.body, lineHeight: typography.lineHeight.body }, card: { padding: spacing[4], borderWidth: 1, borderRadius: radius.lg, gap: spacing[3] }, button: { minHeight: accessibility.minimumTouchTarget, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing[5], paddingVertical: spacing[3] }, buttonLabel: { fontSize: 16, fontWeight: '700' }, linkButton: { minHeight: accessibility.minimumTouchTarget, justifyContent: 'center', paddingVertical: spacing[2] }, linkLabel: { fontSize: 16, fontWeight: '600' } });
